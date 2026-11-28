@@ -1,12 +1,13 @@
 import { randomBytes } from "node:crypto";
-import type { IntegrationProvider } from "../../drizzle/schema";
+import type { IntegrationProvider } from "@shared/neura";
 import {
   consumeOAuthState,
   createOAuthState,
   getIntegration,
   markIntegrationError,
   saveIntegration,
-} from "../repos/tasks";
+  type Db,
+} from "../repos";
 import { IntegrationError, NOT_CONFIGURED_MESSAGE, requestJson } from "./http";
 
 type ProviderSpec = {
@@ -139,17 +140,17 @@ export function validateOrigin(origin: string): string {
 }
 
 export function callbackUri(origin: string, provider: IntegrationProvider) {
-  return `${origin}/api/integrations/${provider}/callback`;
+  return `${origin}/integrations/${provider}/callback`;
 }
 
-export async function startOAuth(userId: number, provider: IntegrationProvider, origin: string) {
+export async function startOAuth(db: Db, provider: IntegrationProvider, origin: string) {
   const spec = PROVIDERS[provider];
   if (!spec.oauth || !oauthConfigured(provider)) {
     throw new IntegrationError(NOT_CONFIGURED_MESSAGE, provider, null, false, "not_configured");
   }
   const redirectUri = callbackUri(validateOrigin(origin), provider);
   const state = randomBytes(24).toString("base64url");
-  await createOAuthState(userId, provider, state, redirectUri);
+  await createOAuthState(db, provider, state, redirectUri);
   const url = new URL(spec.oauth.authorizeUrl);
   url.searchParams.set("client_id", process.env[spec.oauth.clientIdEnv]!);
   url.searchParams.set("redirect_uri", redirectUri);
@@ -200,46 +201,44 @@ async function tokenRequest(provider: IntegrationProvider, params: Record<string
  * Complete the OAuth callback. The state must exist, be unexpired, match the
  * provider, and belong to the currently signed-in user (fail closed).
  */
-export async function completeOAuth(
-  provider: IntegrationProvider,
-  code: string,
-  state: string,
-  sessionUserId: number | null
-) {
-  const row = await consumeOAuthState(state);
-  if (!row || row.provider !== provider) throw new Error("Invalid or expired OAuth state");
-  if (sessionUserId === null || sessionUserId !== row.userId) {
-    throw new Error("OAuth state does not belong to the signed-in user");
+export async function completeOAuth(db: Db, provider: IntegrationProvider, code: string, state: string) {
+  if (!oauthConfigured(provider)) {
+    throw new IntegrationError(NOT_CONFIGURED_MESSAGE, provider, null, false, "not_configured");
+  }
+  // RLS + explicit filter: only a state created by this signed-in user can be consumed.
+  const row = await consumeOAuthState(db, state);
+  if (!row || row.provider !== provider) {
+    throw new IntegrationError("Invalid or expired authorization request. Please try connecting again.", provider, null, false, "invalid_request");
   }
   const tok = await tokenRequest(provider, {
     grant_type: "authorization_code",
     code,
-    redirect_uri: row.redirectUri,
+    redirect_uri: row.redirect_uri,
   });
   const label = await PROVIDERS[provider].identify(tok.access_token!).catch(() => null);
-  await saveIntegration(row.userId, provider, {
+  await saveIntegration(db, provider, {
     accessToken: tok.access_token!,
     refreshToken: tok.refresh_token ?? null,
     expiresAt: tok.expires_in ? new Date(Date.now() + tok.expires_in * 1000) : null,
     scopes: tok.scope ?? PROVIDERS[provider].oauth!.scopes.join(" "),
     accountLabel: label,
   });
-  return { userId: row.userId, label };
+  return { label };
 }
 
 /** Connect with a user-supplied token; the token is verified before storage. */
-export async function connectWithToken(userId: number, provider: IntegrationProvider, token: string) {
+export async function connectWithToken(db: Db, provider: IntegrationProvider, token: string) {
   if (!PROVIDERS[provider].tokenConnect) {
     throw new IntegrationError("This integration requires OAuth.", provider, null, false, "invalid_request");
   }
   const label = await PROVIDERS[provider].identify(token.trim());
-  await saveIntegration(userId, provider, { accessToken: token.trim(), accountLabel: label, scopes: "token" });
+  await saveIntegration(db, provider, { accessToken: token.trim(), accountLabel: label, scopes: "token" });
   return label;
 }
 
 /** Return a valid access token, refreshing it when it is about to expire. */
-export async function getAccessToken(userId: number, provider: IntegrationProvider): Promise<string> {
-  const integ = await getIntegration(userId, provider);
+export async function getAccessToken(db: Db, provider: IntegrationProvider): Promise<string> {
+  const integ = await getIntegration(db, provider);
   if (!integ) {
     throw new IntegrationError(
       `${PROVIDERS[provider].name} is not connected. ${NOT_CONFIGURED_MESSAGE}`,
@@ -249,10 +248,10 @@ export async function getAccessToken(userId: number, provider: IntegrationProvid
       "not_connected"
     );
   }
-  const expiring = integ.expiresAt && integ.expiresAt.getTime() < Date.now() + 60_000;
+  const expiring = integ.expires_at && new Date(integ.expires_at).getTime() < Date.now() + 60_000;
   if (!expiring) return integ.accessToken;
   if (!integ.refreshToken || !oauthConfigured(provider)) {
-    await markIntegrationError(userId, provider, "Access token expired");
+    await markIntegrationError(db, provider, "Access token expired");
     throw new IntegrationError(
       `${PROVIDERS[provider].name} authorization expired. Reconnect it in Connected Apps.`,
       provider,
@@ -266,16 +265,16 @@ export async function getAccessToken(userId: number, provider: IntegrationProvid
       grant_type: "refresh_token",
       refresh_token: integ.refreshToken,
     });
-    await saveIntegration(userId, provider, {
+    await saveIntegration(db, provider, {
       accessToken: tok.access_token!,
       refreshToken: tok.refresh_token ?? null,
       expiresAt: tok.expires_in ? new Date(Date.now() + tok.expires_in * 1000) : null,
       scopes: tok.scope ?? integ.scopes,
-      accountLabel: integ.accountLabel,
+      accountLabel: integ.account_label,
     });
     return tok.access_token!;
   } catch (error) {
-    await markIntegrationError(userId, provider, "Token refresh failed");
+    await markIntegrationError(db, provider, "Token refresh failed");
     throw new IntegrationError(
       `${PROVIDERS[provider].name} authorization could not be refreshed. Reconnect it in Connected Apps.`,
       provider,

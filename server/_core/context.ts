@@ -1,28 +1,20 @@
 import type { CreateExpressContextOptions } from "@trpc/server/adapters/express";
-import type { User } from "../../drizzle/schema";
-import { sdk } from "./sdk";
+import { getRequestId } from "../lib/logger";
+import { authenticate, type AuthContext } from "../supabase";
 
 export type TrpcContext = {
   req: CreateExpressContextOptions["req"];
   res: CreateExpressContextOptions["res"];
-  user: User | null;
+  auth: AuthContext | null;
+  requestId: string | undefined;
 };
 
-export async function createContext(
-  opts: CreateExpressContextOptions
-): Promise<TrpcContext> {
-  let user: User | null = null;
-
+export async function createContext(opts: CreateExpressContextOptions): Promise<TrpcContext> {
+  let auth: AuthContext | null = null;
   try {
-    user = await sdk.authenticateRequest(opts.req);
-  } catch (error) {
-    // Authentication is optional for public procedures.
-    user = null;
+    auth = await authenticate(opts.req.headers.authorization);
+  } catch {
+    auth = null; // Auth service unreachable: treat as signed out (fail closed).
   }
-
-  return {
-    req: opts.req,
-    res: opts.res,
-    user,
-  };
+  return { req: opts.req, res: opts.res, auth, requestId: getRequestId(opts.req) };
 }

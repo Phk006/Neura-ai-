@@ -1,4 +1,5 @@
-import type { IntegrationProvider } from "../../drizzle/schema";
+import type { IntegrationProvider } from "@shared/neura";
+import { NOT_CONFIGURED_MESSAGE } from "@shared/neura";
 
 export class IntegrationError extends Error {
   constructor(
@@ -22,7 +23,7 @@ export class IntegrationError extends Error {
   }
 }
 
-export const NOT_CONFIGURED_MESSAGE = "Integration requires configuration.";
+export { NOT_CONFIGURED_MESSAGE };
 
 type RequestOptions = {
   method?: string;

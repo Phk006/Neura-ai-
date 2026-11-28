@@ -1,48 +1,76 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import NotFound from "@/pages/NotFound";
-import { Route, Switch } from "wouter";
+import { lazy, Suspense } from "react";
+import { Redirect, Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
-import { ThemeProvider } from "./contexts/ThemeContext";
-import Home from "./pages/Home";
+import AppShell from "./components/neura/AppShell";
+import { NeuraSplash } from "./components/neura/Brand";
+import { AssistantProvider } from "./contexts/AssistantContext";
+import { AuthProvider, useAuth } from "./lib/auth";
+import Login from "./pages/Login";
+import NotFound from "./pages/NotFound";
 
-// NOTE: About pages
-// - When the app has many pages, lazy-load them instead of importing each one above:
-//   `const Foo = lazy(() => import("./pages/Foo"))`, and wrap `<Switch>` in `<Suspense>`
-// - A page imported above is fetched on every load, and Preview requests each source file
-//   separately, so the number of requests grows with the number of pages
+const Overview = lazy(() => import("./pages/Overview"));
+const Assistant = lazy(() => import("./pages/Assistant"));
+const Voice = lazy(() => import("./pages/Voice"));
+const Automations = lazy(() => import("./pages/Automations"));
+const Apps = lazy(() => import("./pages/Apps"));
+const Memory = lazy(() => import("./pages/Memory"));
+const Activity = lazy(() => import("./pages/Activity"));
+const Settings = lazy(() => import("./pages/Settings"));
+const OAuthCallback = lazy(() => import("./pages/OAuthCallback"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 
-function Router() {
-  // make sure to consider if you need authentication for certain routes
+function Gate() {
+  const { session, loading, recovery } = useAuth();
+  if (loading) return <NeuraSplash />;
+  if (recovery) return <Suspense fallback={<NeuraSplash />}><ResetPassword /></Suspense>;
+
+  if (!session) {
+    return (
+      <Switch>
+        <Route path="/login" component={Login} />
+        <Route path="/reset-password">
+          <Suspense fallback={<NeuraSplash />}><ResetPassword /></Suspense>
+        </Route>
+        <Route><Redirect to="/login" /></Route>
+      </Switch>
+    );
+  }
+
   return (
-    <Switch>
-      <Route path={"/"} component={Home} />
-      <Route path={"/404"} component={NotFound} />
-      {/* Final fallback route */}
-      <Route component={NotFound} />
-    </Switch>
+    <AssistantProvider>
+      <AppShell>
+        <Suspense fallback={<div className="p-8 text-sm text-muted-foreground">Loading…</div>}>
+          <Switch>
+            <Route path="/" component={Overview} />
+            <Route path="/assistant" component={Assistant} />
+            <Route path="/voice" component={Voice} />
+            <Route path="/automations" component={Automations} />
+            <Route path="/apps" component={Apps} />
+            <Route path="/memory" component={Memory} />
+            <Route path="/activity" component={Activity} />
+            <Route path="/settings" component={Settings} />
+            <Route path="/integrations/:provider/callback" component={OAuthCallback} />
+            <Route path="/login"><Redirect to="/" /></Route>
+            <Route path="/reset-password"><Redirect to="/settings" /></Route>
+            <Route component={NotFound} />
+          </Switch>
+        </Suspense>
+      </AppShell>
+    </AssistantProvider>
   );
 }
 
-// NOTE: About Theme
-// - First choose a default theme according to your design style (dark or light bg), than change color palette in index.css
-//   to keep consistent foreground/background color across components
-// - If you want to make theme switchable, pass `switchable` ThemeProvider and use `useTheme` hook
-
-function App() {
+export default function App() {
   return (
     <ErrorBoundary>
-      <ThemeProvider
-        defaultTheme="light"
-        // switchable
-      >
-        <TooltipProvider>
-          <Toaster />
-          <Router />
-        </TooltipProvider>
-      </ThemeProvider>
+      <TooltipProvider>
+        <Toaster theme="dark" position="top-right" />
+        <AuthProvider>
+          <Gate />
+        </AuthProvider>
+      </TooltipProvider>
     </ErrorBoundary>
   );
 }
-
-export default App;

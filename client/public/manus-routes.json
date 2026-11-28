@@ -1,1 +1,1 @@
-{"routes":[{"path":"/","title":"NEURA AI"}]}
+{"routes":[{"path":"/","title":"Overview"},{"path":"/login","title":"Sign in"},{"path":"/assistant","title":"AI Assistant"},{"path":"/voice","title":"Voice Control"},{"path":"/automations","title":"Automations"},{"path":"/apps","title":"Connected Apps"},{"path":"/memory","title":"Memory"},{"path":"/activity","title":"Activity History"},{"path":"/settings","title":"Settings"},{"path":"/reset-password","title":"Reset password"}]}

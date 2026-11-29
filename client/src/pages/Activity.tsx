@@ -1,4 +1,4 @@
-import { EmptyState, Panel, PermissionBadge, StatusBadge, timeAgo, toolLabel } from "@/components/neura/Brand";
+import { EmptyState, Panel, PermissionBadge, StatusBadge, timeAgo, toolLabel, Shimmer } from "@/components/neura/Brand";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { trpc } from "@/lib/trpc";
@@ -50,7 +50,7 @@ function Tasks() {
     },
     onError: e => toast.error(e.message),
   });
-  if (q.isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (q.isLoading) return <Shimmer />;
   if (q.error) return <p className="text-sm text-red-300">{q.error.message}</p>;
   const { rows, total } = q.data!;
   if (!rows.length) return <EmptyState icon={<History className="h-6 w-6" />} title="No tasks yet" />;
@@ -96,7 +96,7 @@ const LEVEL: Record<string, string> = { info: "bg-sky-400", warn: "bg-amber-400"
 function Audit() {
   const [offset, setOffset] = useState(0);
   const q = trpc.activity.list.useQuery({ limit: PAGE, offset });
-  if (q.isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (q.isLoading) return <Shimmer />;
   if (q.error) return <p className="text-sm text-red-300">{q.error.message}</p>;
   const { rows, total } = q.data!;
   if (!rows.length) return <EmptyState title="No audit entries yet" />;
@@ -119,7 +119,7 @@ function Audit() {
 
 export default function Activity() {
   return (
-    <div className="mx-auto max-w-5xl space-y-4">
+    <div className="stagger mx-auto max-w-5xl space-y-4">
       <h1 className="font-display text-2xl font-semibold text-white">Activity History</h1>
       <Tabs defaultValue="tasks">
         <TabsList>

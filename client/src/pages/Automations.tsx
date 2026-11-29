@@ -4,7 +4,7 @@ import { Link } from "wouter";
 
 export default function Automations() {
   return (
-    <div className="mx-auto max-w-4xl space-y-4">
+    <div className="stagger mx-auto max-w-4xl space-y-4">
       <h1 className="font-display text-2xl font-semibold text-white">Automations</h1>
       <Panel>
         <EmptyState icon={<Workflow className="h-6 w-6" />} title="Scheduled automations are not implemented yet">

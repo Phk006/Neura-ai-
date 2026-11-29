@@ -1,5 +1,5 @@
 import CommandBar from "@/components/neura/CommandBar";
-import { CORE_IMAGE, EmptyState, Panel, StatusBadge, timeAgo } from "@/components/neura/Brand";
+import { CORE_IMAGE, EmptyState, Panel, StatusBadge, timeAgo, Shimmer } from "@/components/neura/Brand";
 import { useAssistant } from "@/contexts/AssistantContext";
 import { trpc } from "@/lib/trpc";
 import { PROVIDERS } from "@shared/neura";
@@ -44,7 +44,7 @@ function Ring({ value, total }: { value: number; total: number }) {
 
 function Stat({ icon, label, value }: { icon: React.ReactNode; label: string; value: number | string }) {
   return (
-    <div className="glass flex items-center gap-3 p-4">
+    <div className="glass card-lift flex items-center gap-3 p-4">
       <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#2F7BFF]/12 text-[#5B9BFF]">{icon}</div>
       <div>
         <p className="font-display text-2xl font-semibold text-white">{value}</p>
@@ -69,7 +69,7 @@ export default function Overview() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="stagger mx-auto max-w-6xl space-y-6">
       <section className="glass-strong relative overflow-hidden p-6 md:p-8">
         <img src={CORE_IMAGE} alt="" className="pointer-events-none absolute -right-16 -top-10 hidden w-[380px] animate-neura-float opacity-70 md:block" />
         <div className="relative max-w-2xl">
@@ -89,7 +89,7 @@ export default function Overview() {
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
             {QUICK.map(q => (
-              <button key={q} type="button" onClick={() => quick(q)} className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-slate-300 transition-colors hover:border-[#2F7BFF]/50 hover:text-white">
+              <button key={q} type="button" onClick={() => quick(q)} className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-slate-300 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#2F7BFF]/50 hover:text-white">
                 {q}
               </button>
             ))}
@@ -97,14 +97,14 @@ export default function Overview() {
         </div>
       </section>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="stagger grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat icon={<Activity className="h-5 w-5" />} label="Tasks this week" value={c?.tasksThisWeek ?? "–"} />
         <Stat icon={<Clock className="h-5 w-5" />} label="Active tasks" value={c?.activeTasks ?? "–"} />
         <Stat icon={<MessageSquare className="h-5 w-5" />} label="Conversations" value={c?.conversations ?? "–"} />
         <Stat icon={<Brain className="h-5 w-5" />} label="Saved memories" value={c?.memories ?? "–"} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="stagger grid gap-4 lg:grid-cols-3">
         <Panel title="Weekly completion">
           <div className="flex items-center gap-5">
             <Ring value={c?.completedThisWeek ?? 0} total={c?.tasksThisWeek ?? 0} />
@@ -159,13 +159,13 @@ export default function Overview() {
 
       <Panel title="Recent activity">
         {ov.isLoading ? (
-          <p className="text-sm text-muted-foreground">Loading…</p>
+          <Shimmer />
         ) : ov.error ? (
           <p className="text-sm text-red-300">{ov.error.message}</p>
         ) : ov.data?.recentActivity.length ? (
           <ul className="divide-y divide-white/5">
             {ov.data.recentActivity.map(a => (
-              <li key={a.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+              <li key={a.id} className="fade-in flex items-center justify-between gap-3 py-2.5 text-sm">
                 <span className="text-slate-300">{a.summary}</span>
                 <span className="shrink-0 text-xs text-slate-500">{timeAgo(a.created_at)}</span>
               </li>

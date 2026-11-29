@@ -105,3 +105,14 @@ export function timeAgo(iso: string) {
 export function toolLabel(name: string) {
   return name.replace(/_/g, " ");
 }
+
+/** Animated placeholder rows shown while data loads. */
+export function Shimmer({ rows = 3 }: { rows?: number }) {
+  return (
+    <div className="space-y-2.5" role="status" aria-label="Loading">
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="sheen h-4 rounded-md" style={{ width: `${92 - i * 14}%` }} />
+      ))}
+    </div>
+  );
+}

@@ -66,11 +66,12 @@ export default function Voice() {
           s === "speaking" && "border-[#22D3EE]/60 bg-[#22D3EE]/15"
         )}
       >
-        {s === "listening" && <span className="absolute inset-0 animate-ping rounded-full border border-[#2F7BFF]/40" />}
+        <span className="orbit" aria-hidden />
+        {s === "listening" && (<><span className="ripple" aria-hidden /><span className="ripple delay" aria-hidden /></>)}
         {s === "processing" ? (
           <Loader2 className="h-14 w-14 animate-spin text-[#22D3EE]" />
         ) : s === "speaking" ? (
-          <Volume2 className="h-14 w-14 animate-neura-pulse text-[#22D3EE]" />
+          <span className="eq scale-[2.2]" aria-hidden><span /><span /><span /><span /></span>
         ) : (
           <Mic className={cn("h-14 w-14", s === "listening" ? "text-[#5B9BFF]" : "text-slate-300")} />
         )}

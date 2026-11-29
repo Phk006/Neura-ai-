@@ -1,15 +1,64 @@
-import { Panel, PermissionBadge, timeAgo, toolLabel } from "@/components/neura/Brand";
+import { Panel, PermissionBadge, timeAgo, toolLabel, Shimmer } from "@/components/neura/Brand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
-import { CheckCircle2, ExternalLink, Loader2, TriangleAlert } from "lucide-react";
+import { CheckCircle2, Copy, ExternalLink, Loader2, Settings2, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "../../../server/routers";
 
 type Item = inferRouterOutputs<AppRouter>["integrations"]["list"][number];
+
+const SETUP: Record<string, { console: string; consoleLabel: string; steps: string[]; envs: string[] }> = {
+  google: {
+    console: "https://console.cloud.google.com/apis/credentials",
+    consoleLabel: "Google Cloud Console",
+    steps: [
+      "Enable the Gmail API and Google Calendar API for your project.",
+      "Configure the OAuth consent screen and add yourself as a test user.",
+      "Create an OAuth client ID of type “Web application” and add the redirect URI below.",
+      "Give the client ID and secret to NEURA AI (stored server-side as GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET).",
+    ],
+    envs: ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"],
+  },
+};
+
+function SetupGuide({ app }: { app: Item }) {
+  const guide = SETUP[app.id];
+  const redirect = `${window.location.origin}/integrations/${app.id}/callback`;
+  return (
+    <div className="space-y-3 rounded-xl border border-amber-400/20 bg-amber-400/[0.04] p-3">
+      <p className="flex items-center gap-1.5 text-sm font-medium text-amber-300">
+        <Settings2 className="h-4 w-4" /> {app.configurationMessage}
+      </p>
+      {guide ? (
+        <>
+          <ol className="list-decimal space-y-1 pl-4 text-xs text-slate-300">
+            {guide.steps.map(s => <li key={s}>{s}</li>)}
+          </ol>
+          <div>
+            <p className="mb-1 text-[11px] uppercase tracking-wider text-slate-500">Authorised redirect URI</p>
+            <button
+              type="button"
+              onClick={() => void navigator.clipboard.writeText(redirect).then(() => toast.success("Redirect URI copied"))}
+              className="flex w-full items-center gap-2 rounded-lg border border-white/10 bg-black/30 px-2 py-1.5 text-left font-mono text-[11px] text-slate-200 hover:border-[#2F7BFF]/50"
+            >
+              <span className="min-w-0 flex-1 break-all">{redirect}</span>
+              <Copy className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+            </button>
+          </div>
+          <a href={guide.console} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-[#5B9BFF] hover:underline">
+            Open {guide.consoleLabel} <ExternalLink className="h-3 w-3" />
+          </a>
+        </>
+      ) : (
+        <p className="text-xs text-slate-400">The server administrator must add this provider's OAuth credentials.</p>
+      )}
+    </div>
+  );
+}
 
 function AppCard({ app }: { app: Item }) {
   const utils = trpc.useUtils();
@@ -44,12 +93,9 @@ function AppCard({ app }: { app: Item }) {
   const active = conn?.status === "active";
 
   return (
-    <Panel className="flex flex-col">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="font-display text-lg font-semibold text-white">{app.name}</h2>
-          <p className="mt-0.5 text-sm text-slate-400">{app.description}</p>
-        </div>
+    <Panel className="card-lift flex flex-col">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h2 className="font-display text-base font-semibold leading-snug text-white">{app.name}</h2>
         <span
           className={cn(
             "flex shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 text-xs",
@@ -60,6 +106,7 @@ function AppCard({ app }: { app: Item }) {
           {active ? "Connected" : conn ? (conn.status === "error" ? "Needs attention" : conn.status) : "Not connected"}
         </span>
       </div>
+      <p className="mt-1 text-sm leading-relaxed text-slate-400">{app.description}</p>
 
       {conn && (
         <p className="mt-3 text-xs text-slate-400">
@@ -71,7 +118,7 @@ function AppCard({ app }: { app: Item }) {
 
       <div className="mt-4 flex-1">
         {active ? null : !app.configured ? (
-          <p className="text-sm text-amber-300">{app.configurationMessage}</p>
+          <SetupGuide app={app} />
         ) : app.oauthAvailable ? (
           <Button
             disabled={oauth.isPending}
@@ -138,11 +185,11 @@ export default function Apps() {
         <p className="text-sm text-slate-400">Apps show as connected only after NEURA AI verifies the credentials with the provider.</p>
       </div>
       {list.isLoading ? (
-        <p className="text-sm text-muted-foreground">Loading…</p>
+        <Shimmer />
       ) : list.error ? (
         <p className="text-sm text-red-300">{list.error.message}</p>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="stagger grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {list.data?.map(app => <AppCard key={app.id} app={app} />)}
         </div>
       )}

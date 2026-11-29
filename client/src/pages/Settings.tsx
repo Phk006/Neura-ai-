@@ -1,4 +1,4 @@
-import { Panel } from "@/components/neura/Brand";
+import { Panel, Shimmer } from "@/components/neura/Brand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,11 +27,11 @@ export default function Settings() {
   const profile = trpc.me.updateProfile.useMutation({ onSuccess: async () => { toast.success("Profile saved"); await utils.me.get.invalidate(); }, onError: e => toast.error(e.message) });
   const save = trpc.me.savePreferences.useMutation({ onSuccess: async () => { toast.success("Preferences saved"); await utils.me.get.invalidate(); }, onError: e => toast.error(e.message) });
 
-  if (me.isLoading || !prefs) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (me.isLoading || !prefs) return <Shimmer />;
   if (me.error) return <p className="text-sm text-red-300">{me.error.message}</p>;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <div className="stagger mx-auto max-w-3xl space-y-4">
       <h1 className="font-display text-2xl font-semibold text-white">Settings</h1>
 
       <Panel title="Profile">

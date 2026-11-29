@@ -47,7 +47,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
               href={href}
               onClick={onNavigate}
               className={cn(
-                "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all duration-200 hover:translate-x-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 active ? "bg-[#2F7BFF]/15 text-white glow-ring" : "text-slate-400 hover:bg-white/[0.04] hover:text-slate-100"
               )}
             >
@@ -87,6 +87,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen">
+      <div className="aurora" aria-hidden />
       <aside className="glass-strong fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-white/[0.06] lg:block">
         <SidebarContent />
       </aside>
@@ -112,7 +113,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             </Button>
           </div>
         </header>
-        <main className="flex-1 px-4 py-6 lg:px-8">{children}</main>
+        <main key={location} className="page-enter flex-1 px-4 py-6 lg:px-8">{children}</main>
       </div>
 
       <aside className="glass-strong fixed inset-y-0 right-0 z-30 hidden w-80 overflow-y-auto border-l border-white/[0.06] xl:block">

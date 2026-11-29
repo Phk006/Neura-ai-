@@ -1,4 +1,4 @@
-import { EmptyState, Panel, timeAgo } from "@/components/neura/Brand";
+import { EmptyState, Panel, timeAgo, Shimmer } from "@/components/neura/Brand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -58,7 +58,7 @@ function Memories() {
 
       <Panel>
         {list.isLoading ? (
-          <p className="text-sm text-muted-foreground">Loading…</p>
+          <Shimmer />
         ) : list.error ? (
           <p className="text-sm text-red-300">{list.error.message}</p>
         ) : !list.data?.length ? (
@@ -126,7 +126,7 @@ function Documents() {
     >
       <p className="mb-3 text-xs text-slate-500">PDF, DOCX, TXT or CSV up to 10 MB. Stored privately; NEURA AI reads them only when you ask.</p>
       {files.isLoading ? (
-        <p className="text-sm text-muted-foreground">Loading…</p>
+        <Shimmer />
       ) : !files.data?.length ? (
         <EmptyState icon={<FileText className="h-6 w-6" />} title="No documents yet" />
       ) : (
@@ -152,7 +152,7 @@ function Documents() {
 
 export default function Memory() {
   return (
-    <div className="mx-auto max-w-5xl space-y-4">
+    <div className="stagger mx-auto max-w-5xl space-y-4">
       <h1 className="font-display text-2xl font-semibold text-white">Memory</h1>
       <Tabs defaultValue="memories">
         <TabsList>

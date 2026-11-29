@@ -74,7 +74,7 @@ export default function CommandBar({ onSent, autoFocus, placeholder }: { onSent?
           ))}
         </div>
       )}
-      <div className={cn("glass flex items-end gap-2 p-2 transition-shadow", listening && "glow-ring")}>
+      <div className={cn("glass flex items-end gap-2 p-2 transition-all duration-300 focus-within:border-[#2F7BFF]/40 focus-within:shadow-[0_0_40px_-12px_#2F7BFF]", listening && "glow-ring")}>
         <Button
           type="button"
           variant="ghost"
@@ -124,7 +124,7 @@ export default function CommandBar({ onSent, autoFocus, placeholder }: { onSent?
             aria-label="Send"
             disabled={!text.trim()}
             onClick={() => void submit()}
-            className="h-10 w-10 shrink-0 rounded-xl bg-gradient-to-br from-[#2F7BFF] to-[#1D5FE0] shadow-[0_0_24px_-6px_#2F7BFF] hover:opacity-95"
+            className="btn-glow h-10 w-10 shrink-0 rounded-xl bg-gradient-to-br from-[#2F7BFF] to-[#1D5FE0] shadow-[0_0_24px_-6px_#2F7BFF] hover:opacity-95"
           >
             <SendHorizonal className="h-4 w-4" />
           </Button>

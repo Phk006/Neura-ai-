@@ -49,6 +49,7 @@ export default function Login() {
 
   return (
     <div className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
+      <div className="aurora" aria-hidden />
       <div className="relative hidden overflow-hidden lg:flex lg:flex-col lg:justify-between lg:p-12">
         <div className="flex items-center gap-3">
           <NeuraMark />
@@ -67,7 +68,7 @@ export default function Login() {
         </div>
       </div>
       <div className="flex items-center justify-center p-6">
-        <div className="glass-strong w-full max-w-md p-8">
+        <div className="glass-strong page-enter w-full max-w-md p-8">
           <div className="mb-6 flex items-center gap-3 lg:hidden">
             <NeuraMark />
             <Wordmark />

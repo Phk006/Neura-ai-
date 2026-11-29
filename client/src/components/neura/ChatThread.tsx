@@ -12,7 +12,7 @@ type Msg = { id: string; role: "user" | "assistant"; content: string };
 function UserBubble({ text }: { text: string }) {
   const [body, attach] = text.split("\n\n[Attached documents:");
   return (
-    <div className="flex justify-end">
+    <div className="msg-enter flex justify-end">
       <div className="max-w-[85%] rounded-2xl rounded-br-md bg-gradient-to-br from-[#2F7BFF]/90 to-[#1D5FE0]/90 px-4 py-2.5 text-[15px] text-white shadow-[0_8px_30px_-12px_#2F7BFF]">
         <p className="whitespace-pre-wrap">{body}</p>
         {attach && <p className="mt-1 text-xs text-blue-100/80">Attached: {attach.replace(/\(file_id[^)]*\)/g, "").replace(/\]$/, "")}</p>}
@@ -23,7 +23,7 @@ function UserBubble({ text }: { text: string }) {
 
 function AssistantBubble({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className="flex gap-3">
+    <div className="msg-enter flex gap-3">
       <NeuraMark className="mt-0.5 h-7 w-7 shrink-0" />
       <div className={cn("min-w-0 flex-1 text-[15px] leading-relaxed text-slate-200", className)}>{children}</div>
     </div>
@@ -57,7 +57,7 @@ export default function ChatThread({ messages }: { messages: Msg[] }) {
             {live.steps.length > 0 && (
               <ul className="mb-3 space-y-1.5 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
                 {live.steps.map(s => (
-                  <li key={s.id} className="flex flex-wrap items-center gap-2 text-xs">
+                  <li key={s.id} className="fade-in flex flex-wrap items-center gap-2 text-xs">
                     <StepIcon status={s.status} />
                     <span className="font-mono text-slate-300">{toolLabel(s.tool_name)}</span>
                     {s.permission !== "low" && <PermissionBadge permission={s.permission} />}

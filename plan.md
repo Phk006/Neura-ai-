@@ -1,3 +1,5 @@
+> **Historical planning snapshot:** This document records the initial environment assessment and proposed Phase 1 architecture. It is retained for project history and is not the source of truth for the current implementation. For the current stack and code boundaries, use [docs/REPOSITORY_GUIDE.md](docs/REPOSITORY_GUIDE.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 # NEURA AI — Implementation Plan (Phase 1)
 
 *Your Intelligence. Your Tools. Your Command.*

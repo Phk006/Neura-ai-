@@ -32,7 +32,7 @@ The automated 73-test suite includes deterministic mocked workflows for approval
 
 ## Delivery and remaining work
 
-The managed project still names `Phk006/neura-ai` as canonical, but that repository currently returns 404 / “Repository not found” to this session. Changes remain uncommitted locally; no GitHub checkpoint, mirror push or publication is claimed. The inaccessible primary repository must be restored before the managed checkpoint can proceed. Do not silently switch canonical identity to the mirror.
+The managed project still names `Phk006/neura-ai` as canonical, but that repository currently returns 404 / “Repository not found” to this session. Reliability commit `dceb6d6` was pushed by normal fast-forward to the user-requested accessible mirror `Phk006/Neura-ai-` (main). The inaccessible primary repository must be restored before the managed checkpoint can proceed; no canonical checkpoint or publication is claimed. Do not silently switch canonical identity to the mirror.
 
 Supabase Security Advisor warns that **Leaked Password Protection is disabled**. Enable it via [Supabase Auth password-security settings](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection).
 

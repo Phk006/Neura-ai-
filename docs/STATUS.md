@@ -32,7 +32,7 @@ The 73 automated tests include router fail-closed cases, security/credential han
 
 - Live Gmail, Calendar, Notion, GitHub or Vercel workflows, including provider-side approval → execution → verification. The database currently has zero connected providers; OAuth/API credentials are not configured.
 - The optional authenticated manual smoke test requires `NEURA_TEST_EMAIL` and `NEURA_TEST_PASSWORD` for the dedicated test account. They were unavailable in this environment; no test account was created or modified here.
-- GitHub Actions on the current branch, a checkpoint push and auto-publish. The managed project remains configured for `Phk006/neura-ai`, but GitHub reports that repository as unavailable/404 to this session. The accessible `Phk006/Neura-ai-` mirror has not yet received these reliability changes. Nothing is claimed as saved to GitHub or published.
+- GitHub Actions on the current branch and the canonical checkpoint/auto-publish. Reliability commit `dceb6d6` was pushed normally to accessible mirror `Phk006/Neura-ai-` (main). The managed project remains configured for `Phk006/neura-ai`, but GitHub reports that repository as unavailable/404 to this session. No canonical checkpoint or publication is claimed.
 - Browser-based voice and upload flows have not been re-tested in this continuation.
 
 ## Security advisor and remaining roadmap

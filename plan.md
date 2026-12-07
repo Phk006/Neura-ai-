@@ -143,3 +143,13 @@ User-supplied visual identity is reused (no alternative styles explored).
 - **Brand voice:** direct and factual. Examples: "3 steps complete. 1 awaiting your approval." / "Gmail isn't connected yet — Integration requires configuration."
 - **Wordmark & logo:** "NEURA" in wide-tracked semibold caps with the "A" crossbar replaced by a short cyan bar; mark is two offset concentric arcs (the Neura core).
 - **Signature brand colour:** Electric blue `#2F7BFF`.
+
+## Current reliability work — 2026-12-01
+
+The stack in the historical sections above has already been superseded: React/Vite + Express/tRPC now uses Supabase Auth, Postgres RLS and Storage. The user's latest 37-item roadmap is implemented in phases, not all at once.
+
+This delivery targets phases 1–3: remove `baseUrl` while preserving explicit relative path aliases, retain the pinned TypeScript 5.9.3/Vite 7/Vitest 2 toolchain and additionally check TypeScript 7 compatibility; validate router output and deny tools when routing fails; add deterministic security/engine tests; introduce database worker leases, durable execution checkpoints and a user-triggered recovery action. Completed steps are reused, pending approvals remain pending, and interrupted non-idempotent writes are never automatically repeated. Model turns and tool calls remain bounded. This adds one forward Supabase migration without replacing the database or rewriting working UI.
+
+The newer README, CI workflow and contribution files from `Phk006/Neura-ai-` are preserved. The canonical `Phk006/neura-ai` currently returns GitHub 404; no repository switch will be performed without user direction. Auto-publish is currently enabled.
+
+Live provider testing remains dependent on user-authorised connected accounts and approval of the exact write payloads. Later scheduling, semantic memory and additional product features remain separate phases.

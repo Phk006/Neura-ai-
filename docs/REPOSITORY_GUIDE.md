@@ -12,8 +12,8 @@ NEURA AI currently uses a **React + Vite single-page application with an Express
 | API | Express, tRPC 11, Server-Sent Events for agent runs |
 | AI | Server-side OpenAI-compatible model endpoint supplied by the current Manus runtime |
 | Workspace identity and data | Supabase Auth and PostgreSQL with user-scoped access and Row Level Security |
-| Platform user record | Drizzle ORM + MySQL for the platform-managed user record |
-| File storage and hosting | Current Manus-managed runtime services |
+| Legacy starter helpers | Drizzle/MySQL files remain but are not the NEURA AI data/auth path |
+| File storage and hosting | Supabase private storage; Manus-managed hosting |
 | Connected providers | Gmail, Google Calendar, Notion, GitHub, and Vercel adapters |
 
 The code and deployment configuration are the source of truth. A future move to another host, framework, or database is a separately reviewed architecture change.
@@ -61,12 +61,12 @@ The code and deployment configuration are the source of truth. A future move to 
 - Provider connections: `server/integrations/`.
 - Tool schemas and handlers: `server/tools/`.
 - User-owned Supabase data access: `server/repos.ts` and the relevant Supabase migration.
-- Platform user records: `server/db.ts` and `drizzle/`.
+- Legacy starter data helpers (unused by NEURA AI): `server/db.ts` and `drizzle/`.
 - Shared request/event types: `shared/`.
 
 ## Database safety
 
-The current codebase has two database paths. Supabase PostgreSQL owns NEURA workspace data and enforces user isolation with RLS. The Drizzle/MySQL path is used for platform user records. A migration for one database does not apply to the other.
+Supabase PostgreSQL owns all current NEURA workspace data and identity, enforcing user isolation with RLS. Drizzle/MySQL helpers are retained legacy starter code, not a second active application database. The Drizzle commands do not apply the Supabase SQL migrations.
 
 Never edit an already-applied migration in place. Add a new migration, review its access policies and indexes, and document rollback steps. Do not run destructive production changes without an approved backup and recovery plan.
 

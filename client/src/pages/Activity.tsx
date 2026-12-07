@@ -3,22 +3,41 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
-import { ChevronDown, History } from "lucide-react";
+import { ChevronDown, History, RotateCcw } from "lucide-react";
+import { useAssistant } from "@/contexts/AssistantContext";
 import { useState } from "react";
 import { toast } from "sonner";
+import { useLocation } from "wouter";
 
 const PAGE = 20;
 
 function TaskSteps({ id }: { id: string }) {
-  const q = trpc.tasks.get.useQuery({ id });
+  const { recover, status } = useAssistant();
+  const [, navigate] = useLocation();
+  const q = trpc.tasks.get.useQuery({ id }, { refetchInterval: 15_000 });
   if (q.isLoading) return <p className="py-2 text-xs text-muted-foreground">Loading steps…</p>;
   if (q.error) return <p className="py-2 text-xs text-red-300">{q.error.message}</p>;
-  const { task, steps } = q.data!;
+  const { task, steps, recovery } = q.data!;
   return (
     <div className="space-y-2 py-3">
       {task.error && <p className="text-xs text-red-300">{task.error}</p>}
+      {task.status === "running" && (
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-white/10 bg-white/[0.025] p-3">
+          <p className="min-w-0 flex-1 text-xs text-slate-400">{recovery.reason}</p>
+          {recovery.canRecover && (
+            <Button
+              size="sm"
+              disabled={status !== "idle"}
+              className="gap-1.5 bg-[#2F7BFF]/20 text-[#9CC1FF] hover:bg-[#2F7BFF]/30"
+              onClick={() => { navigate("/assistant"); void recover(id); }}
+            >
+              <RotateCcw className="h-3.5 w-3.5" /> Recover safely
+            </Button>
+          )}
+        </div>
+      )}
       {!steps.length ? (
-        <p className="text-xs text-slate-500">No tool steps; answered directly.</p>
+        <p className="text-xs text-slate-500">No tool steps recorded.</p>
       ) : (
         <ol className="space-y-1.5">
           {steps.map(s => (
@@ -42,7 +61,7 @@ function Tasks() {
   const [offset, setOffset] = useState(0);
   const [open, setOpen] = useState<string | null>(null);
   const utils = trpc.useUtils();
-  const q = trpc.tasks.list.useQuery({ limit: PAGE, offset });
+  const q = trpc.tasks.list.useQuery({ limit: PAGE, offset }, { refetchInterval: 15_000 });
   const cancel = trpc.tasks.cancel.useMutation({
     onSuccess: async r => {
       toast[r.cancelled ? "success" : "info"](r.cancelled ? "Task cancelled" : "Task already finished");
@@ -64,7 +83,7 @@ function Tasks() {
                 <ChevronDown className={cn("h-4 w-4 shrink-0 text-slate-500 transition-transform", open === t.id && "rotate-180")} />
                 <span className="truncate text-sm text-slate-200">{t.objective}</span>
               </button>
-              <span className="hidden text-xs text-slate-500 sm:inline">{t.step_count} steps</span>
+              <span className="hidden text-xs text-slate-500 sm:inline">{t.step_count} model turns</span>
               <StatusBadge status={t.status} />
               <span className="w-16 text-right text-xs text-slate-500">{timeAgo(t.created_at)}</span>
               {(t.status === "running" || t.status === "awaiting_approval") && (

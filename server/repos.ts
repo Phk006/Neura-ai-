@@ -209,8 +209,10 @@ export type TaskRow = {
   created_at: string;
   updated_at: string;
   completed_at: string | null;
+  worker_token: string | null;
+  lease_expires_at: string | null;
 };
-const TASK_LIST_COLS = "id, conversation_id, objective, intent, plan, status, step_count, max_steps, result, error, created_at, updated_at, completed_at";
+const TASK_LIST_COLS = "id, conversation_id, objective, intent, plan, status, step_count, max_steps, result, error, created_at, updated_at, completed_at, lease_expires_at";
 
 export async function createTask(db: Db, input: { conversationId: string; objective: string; intent: string; plan: PlanItem[]; maxSteps: number }) {
   return must(
@@ -233,7 +235,7 @@ export async function createTask(db: Db, input: { conversationId: string; object
 export async function getTask(db: Db, id: string, withState = false) {
   return must(
     await from(db, "tasks")
-      .select(withState ? `${TASK_LIST_COLS}, state` : TASK_LIST_COLS)
+      .select(withState ? `${TASK_LIST_COLS}, state, worker_token` : TASK_LIST_COLS)
       .eq("id", id)
       .eq("user_id", db.user.id)
       .maybeSingle(),
@@ -252,6 +254,135 @@ export async function transitionTask(db: Db, id: string, fromStatus: TaskStatus[
     "transition task"
   ) as { id: string }[];
   return rows.length > 0;
+}
+
+const leaseUntil = (ttlMs: number) => new Date(Date.now() + ttlMs).toISOString();
+
+/** Atomically acquire an unowned or expired task lease under the caller's RLS context. */
+export async function claimTask(
+  db: Db,
+  id: string,
+  workerToken: string,
+  opts: { statuses?: TaskStatus[]; allowNullLease?: boolean; ttlMs?: number } = {}
+) {
+  const now = new Date().toISOString();
+  const statuses = opts.statuses ?? ["running"];
+  const leaseFilter = opts.allowNullLease === false ? `lease_expires_at.lt.${now}` : `lease_expires_at.is.null,lease_expires_at.lt.${now}`;
+  const row = must(
+    await from(db, "tasks")
+      .update({ status: "running", worker_token: workerToken, lease_expires_at: leaseUntil(opts.ttlMs ?? 90_000) })
+      .eq("id", id)
+      .eq("user_id", db.user.id)
+      .in("status", statuses)
+      .or(leaseFilter)
+      .select("id, worker_token, lease_expires_at")
+      .maybeSingle(),
+    "claim task"
+  ) as { id: string; worker_token: string; lease_expires_at: string } | null;
+  return Boolean(row && row.worker_token === workerToken);
+}
+
+/** Extend a live lease. False means cancellation, completion, or another worker won the race. */
+export async function heartbeatTask(db: Db, id: string, workerToken: string, ttlMs = 90_000) {
+  const rows = must(
+    await from(db, "tasks")
+      .update({ lease_expires_at: leaseUntil(ttlMs) })
+      .eq("id", id)
+      .eq("user_id", db.user.id)
+      .eq("status", "running")
+      .eq("worker_token", workerToken)
+      .gt("lease_expires_at", new Date().toISOString())
+      .select("id"),
+    "heartbeat task"
+  ) as { id: string }[];
+  return rows.length > 0;
+}
+
+/** Persist a versioned checkpoint only while this worker owns a live running task. */
+export async function checkpointTask(db: Db, id: string, workerToken: string, state: unknown, stepCount?: number) {
+  const patch: Record<string, unknown> = { state };
+  if (stepCount !== undefined) patch.step_count = stepCount;
+  const rows = must(
+    await from(db, "tasks")
+      .update(patch)
+      .eq("id", id)
+      .eq("user_id", db.user.id)
+      .eq("status", "running")
+      .eq("worker_token", workerToken)
+      .gt("lease_expires_at", new Date().toISOString())
+      .select("id"),
+    "checkpoint task"
+  ) as { id: string }[];
+  return rows.length > 0;
+}
+
+/** Finish/fail only while the same worker owns a live running lease. */
+export async function transitionOwnedTask(
+  db: Db,
+  id: string,
+  workerToken: string,
+  status: Exclude<TaskStatus, "running" | "awaiting_approval">,
+  patch: Partial<Omit<TaskRow, "id" | "worker_token" | "lease_expires_at">> = {}
+) {
+  const rows = must(
+    await from(db, "tasks")
+      .update({ ...patch, status, worker_token: null, lease_expires_at: null })
+      .eq("id", id)
+      .eq("user_id", db.user.id)
+      .eq("status", "running")
+      .eq("worker_token", workerToken)
+      .gt("lease_expires_at", new Date().toISOString())
+      .select("id"),
+    "transition owned task"
+  ) as { id: string }[];
+  return rows.length > 0;
+}
+
+/** Release a running lease without changing status, for approval waits/final cleanup. */
+export async function releaseTask(db: Db, id: string, workerToken: string) {
+  const rows = must(
+    await from(db, "tasks")
+      .update({ worker_token: null, lease_expires_at: null })
+      .eq("id", id)
+      .eq("user_id", db.user.id)
+      .eq("status", "running")
+      .eq("worker_token", workerToken)
+      .select("id"),
+    "release task"
+  ) as { id: string }[];
+  return rows.length > 0;
+}
+
+/** Atomically persist approval state and release the worker lease. */
+export async function awaitApprovalTask(db: Db, id: string, workerToken: string, state: unknown) {
+  const rows = must(
+    await from(db, "tasks")
+      .update({ status: "awaiting_approval", state, worker_token: null, lease_expires_at: null })
+      .eq("id", id)
+      .eq("user_id", db.user.id)
+      .eq("status", "running")
+      .eq("worker_token", workerToken)
+      .gt("lease_expires_at", new Date().toISOString())
+      .select("id"),
+    "await approval task"
+  ) as { id: string }[];
+  return rows.length > 0;
+}
+
+/** Parent task lock + step write run in one database transaction (security invoker/RLS). */
+async function mutateStepOwned(db: Db, taskId: string, workerToken: string, mode: "insert" | "update" | "decide", stepId: string | null, data: unknown) {
+  return must(await db.sb.rpc("neura_mutate_step", {
+    p_task_id: taskId, p_worker_token: workerToken, p_mode: mode,
+    p_step_id: stepId, p_data: data,
+  }).maybeSingle(), "mutate owned step") as StepRow | null;
+}
+
+export async function updateStepOwned(db: Db, taskId: string, stepId: string, workerToken: string, patch: Partial<Omit<StepRow, "id" | "task_id">>) {
+  return Boolean(await mutateStepOwned(db, taskId, workerToken, "update", stepId, patch));
+}
+
+export async function decideStepOwned(db: Db, taskId: string, stepId: string, workerToken: string, status: "running" | "rejected") {
+  return mutateStepOwned(db, taskId, workerToken, "decide", stepId, { status });
 }
 
 export async function listTasks(db: Db, opts: { status?: TaskStatus[]; limit?: number; offset?: number } = {}) {
@@ -296,6 +427,16 @@ export async function insertStep(
   row: Pick<StepRow, "task_id" | "seq" | "tool_name" | "tool_call_id" | "permission" | "input" | "status" | "idempotency_key">
 ) {
   return must(await from(db, "task_steps").insert({ ...row, user_id: db.user.id }).select(STEP_COLS).single(), "insert step") as StepRow;
+}
+
+/** Insert a step only while its parent task has a live running lease. */
+export async function insertStepOwned(
+  db: Db,
+  taskId: string,
+  workerToken: string,
+  row: Omit<Pick<StepRow, "task_id" | "seq" | "tool_name" | "tool_call_id" | "permission" | "input" | "status" | "idempotency_key">, "task_id">
+) {
+  return mutateStepOwned(db, taskId, workerToken, "insert", null, row);
 }
 
 export async function updateStep(db: Db, id: string, patch: Partial<Omit<StepRow, "id" | "task_id">>) {

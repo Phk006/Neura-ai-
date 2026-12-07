@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { IntegrationProvider, Permission } from "@shared/neura";
+import type { IntegrationProvider, Intent, Permission } from "@shared/neura";
 import type { ToolSpec } from "../ai/llm";
 import { getAccessToken } from "../integrations/providers";
 import { requestJson } from "../integrations/http";
@@ -68,9 +68,13 @@ export class ToolRegistry {
     return Array.from(this.tools.values());
   }
 
-  /** Tools offered to the model: only selected groups, only connected providers. */
-  available(groups: ToolGroup[] | null, connected: Set<IntegrationProvider>) {
-    return this.all().filter(t => (!groups || groups.includes(t.group)) && (!t.provider || connected.has(t.provider)));
+  /** Explicit intent is an independent boundary; unknown groups never mean all tools. */
+  available(groups: ToolGroup[] | null, connected: Set<IntegrationProvider>, intent: Intent = "retrieval") {
+    if (!groups?.length || intent === "general" || intent === "unsupported") return [];
+    return this.all().filter(t =>
+      groups.includes(t.group) && (!t.provider || connected.has(t.provider)) &&
+      (t.permission === "low" || intent === "action" || intent === "workflow" || (intent === "memory" && t.group === "memory"))
+    );
   }
 }
 

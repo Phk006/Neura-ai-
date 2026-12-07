@@ -1,7 +1,7 @@
 import express, { type Express, type Request, type Response } from "express";
 import { z } from "zod";
 import type { AgentEvent } from "@shared/neura";
-import { cancelTask, resumeAgent, runAgent } from "./ai/engine";
+import { cancelTask, recoverAgent, resumeAgent, runAgent } from "./ai/engine";
 import { FileValidationError, MAX_FILE_BYTES, storeUpload } from "./files";
 import { getRequestId, log } from "./lib/logger";
 import { logActivity } from "./repos";
@@ -33,7 +33,9 @@ function openStream(req: Request, res: Response) {
   res.setHeader("X-Accel-Buffering", "no");
   res.flushHeaders();
   let closed = false;
-  req.on("close", () => (closed = true));
+  // The request can close normally after its body is read. Only the response
+  // close means the SSE client went away; the worker must keep running.
+  res.on("close", () => (closed = true));
   const ping = setInterval(() => !closed && res.write(": ping\n\n"), 15_000);
   const emit = (event: AgentEvent) => {
     if (!closed) res.write(`data: ${JSON.stringify(event)}\n\n`);
@@ -63,6 +65,8 @@ const resumeBody = z.object({
   taskId: z.string().uuid(),
   decisions: z.array(z.object({ stepId: z.string().uuid(), approve: z.boolean() })).min(1).max(20),
 });
+
+const recoverBody = z.object({ taskId: z.string().uuid() });
 
 export function registerAgentRoutes(app: Express) {
   const json = express.json({ limit: "64kb" });
@@ -95,6 +99,22 @@ export function registerAgentRoutes(app: Express) {
     const stream = openStream(req, res);
     try {
       await resumeAgent({ db: auth, ...parsed.data, emit: stream.emit, signal: new AbortController().signal, requestId: getRequestId(req) });
+    } catch (error) {
+      stream.emit({ type: "error", message: (error as Error).message.slice(0, 300), taskId: parsed.data.taskId });
+    } finally {
+      stream.end();
+    }
+  });
+
+  app.post("/api/agent/recover", json, async (req, res) => {
+    const auth = await requireAuth(req, res);
+    if (!auth || limited(res, agentLimiter, `agent:${auth.user.id}`)) return;
+    const parsed = recoverBody.safeParse(req.body);
+    if (!parsed.success) return void res.status(400).json({ error: "Invalid request." });
+
+    const stream = openStream(req, res);
+    try {
+      await recoverAgent({ db: auth, ...parsed.data, emit: stream.emit, signal: new AbortController().signal, requestId: getRequestId(req) });
     } catch (error) {
       stream.emit({ type: "error", message: (error as Error).message.slice(0, 300), taskId: parsed.data.taskId });
     } finally {

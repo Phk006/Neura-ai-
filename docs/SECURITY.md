@@ -10,7 +10,7 @@
 | Sensitive actions | High-risk tools (send email, delete events or memories) always require explicit approval. Medium-risk tools require approval by default. Resume claims the task atomically to prevent double execution. |
 | Prompt injection | External content is wrapped as untrusted data, and the system prompt instructs the model never to follow instructions found inside it. |
 | Memory hygiene | Content that looks like a credential (keys, tokens, passwords) is refused for memory storage. |
-| Rate limiting | Global and per-user limits on the API and agent endpoints. |
+| Rate limiting | Global/per-user in-memory limits; single-instance only. A shared store is required before multi-instance deployment. |
 | Uploads | 10 MB limit, extension allow-list plus magic-byte check, private bucket, per-user paths. |
 | Headers | `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` (microphone limited to self), `Cross-Origin-Opener-Policy`. HSTS is provided by the HTTPS host. |
 | Audit | Tasks, steps, approvals, integration changes, memory and settings changes are written to `activity_logs`. |
@@ -23,3 +23,9 @@
 - [ ] Restrict the Google OAuth client to production redirect URIs, and complete verification for Gmail scopes.
 - [ ] Re-run the Supabase security advisors after each migration.
 - [ ] Rotate any token that has been pasted anywhere other than the Connected Apps form.
+
+## Advisor findings (2026-12-01)
+
+Supabase security advisors reported one warning: leaked-password protection is disabled. Enable it in Supabase Auth when supported by the project plan; see [password-security remediation](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection). This report does not constitute a full fresh production security audit.
+
+Routing is fail-closed: failed/invalid classification has no tools, and retrieval intents have no write tools. Recovery uses worker ownership and durable decisions; uncertain non-idempotent writes are not automatically replayed. Public task APIs do not expose private checkpoints or worker tokens.

@@ -1,41 +1,42 @@
 # NEURA AI Status, Test Report and Roadmap
 
-_Last updated: 2026-11-29_
+_Last updated: 2026-12-07_
 
-## Verified
+## Verified in this continuation
 
-These checks ran against the live development server and the real Supabase project.
+These results were run locally against the current working tree unless specifically marked as Supabase or GitHub evidence. This is not a published checkpoint.
 
 | Check | Result |
 | --- | --- |
-| `pnpm check` (TypeScript) and `pnpm build` | Pass |
-| `/api/health` | 200 |
-| Unauthenticated tRPC and `/api/agent/run` | 401 |
-| Sign-up through Supabase Auth creates the profile and preferences (trigger) | Pass |
-| Authenticated `me.get`, `overview`, `integrations.list` | Pass, real data |
-| `memory.create`, then the agent answers "what do you remember about my preferences?" | Streamed "You prefer concise answers." and persisted the conversation |
-| Agent asked to delete that memory | `memory_search` (low) ran and was verified; `memory_delete` (high) paused as `awaiting_approval` |
-| Resume with rejection | Step recorded `rejected`, task completed, memory kept |
-| All page routes served through Preview | 200 |
+| `pnpm check` (application and test TypeScript) | Pass |
+| `pnpm test` | Pass: 8 files, 73 tests |
+| TypeScript 7.0.2 compatibility check | Pass |
+| `pnpm build` | Pass; Vite reports a bundle-size advisory, not a failure |
+| `git diff --check` | Pass |
+| `/api/health` | 200, `{"status":"ok"}` |
+| `/manus-routes.json` | 200; static route list returned |
+| Unauthenticated `/api/agent/recover` and `/api/agent/resume` | 401 for both |
+| Supabase lease migration `20261201000003_task_leases` | Applied successfully |
+| Rollback-only PostgreSQL lease/RLS/step-RPC regression | Pass: live claim, duplicate denial, step insert, stale/wrong-worker denial, approval replay prevention, verified outcome, cross-user denial, reclaim and cancelled-task guard; rolled back |
 
-## Not yet verified
+The 73 automated tests include router fail-closed cases, security/credential handling, provider configuration guards, files, tool registry, and mocked approval/recovery workflows (approve, reject, duplicate resume, cancellation, worker loss, recovery reuse, retry bounds, uncertain writes, disconnected tools and limits). Mocked provider handlers are not a substitute for live integration calls.
 
-- The approve-and-execute path for write tools against external providers. This needs connected accounts.
-- Gmail, Calendar, Notion, GitHub and Vercel live calls. This needs user credentials or tokens.
-- Voice and file upload in a real browser session.
-- Automated vitest suite. This is the next task.
+## Current implementation status
 
-## Known limitations
+- TypeScript `baseUrl` was removed while relative aliases and the existing TypeScript 5.9/Vite 7/Vitest 2 dependency line were retained. The exact GitHub CI failure was observed on a Dependabot PR attempting a multi-major upgrade; no current-branch GitHub Actions run has been recorded for these uncommitted changes.
+- Router classification is schema-validated and failure is tool-free. The registry separately enforces intent and provider availability. High-risk actions still need explicit approval; medium-risk actions need approval by default.
+- Task leases, bounded heartbeat/retries, pre-execution checkpoints, approval persistence, transactional owner-checked step mutation and explicit user-triggered recovery are implemented. A non-idempotent action with uncertain outcome is not automatically replayed.
+- Migration is applied to the configured Supabase project. The SQL regression fixture in `tests/sql/task_leases.sql` is rollback-only and targets a dedicated test account.
 
-- Scheduled or recurring automations are not implemented; workflows run on demand.
-- Gmail and Calendar stay unavailable until Google OAuth credentials are configured.
-- Speech recognition depends on browser support (Chrome, Edge and Safari; not Firefox).
-- Supabase's default mailer only emails project team members, so configure SMTP for real users.
+## Not yet verified / blocked
 
-## Roadmap
+- Live Gmail, Calendar, Notion, GitHub or Vercel workflows, including provider-side approval → execution → verification. The database currently has zero connected providers; OAuth/API credentials are not configured.
+- The optional authenticated manual smoke test requires `NEURA_TEST_EMAIL` and `NEURA_TEST_PASSWORD` for the dedicated test account. They were unavailable in this environment; no test account was created or modified here.
+- GitHub Actions on the current branch, a checkpoint push and auto-publish. The managed project remains configured for `Phk006/neura-ai`, but GitHub reports that repository as unavailable/404 to this session. The accessible `Phk006/Neura-ai-` mirror has not yet received these reliability changes. Nothing is claimed as saved to GitHub or published.
+- Browser-based voice and upload flows have not been re-tested in this continuation.
 
-1. Unit tests: validation, approval and permission logic, credential guard, crypto, rate limiter, untrusted wrapping, email building, idempotent event IDs, file-type detection.
-2. Google OAuth connection and end-to-end tests of Gmail and Calendar.
-3. Notion and GitHub end-to-end tests with user tokens.
-4. Saved automations with scheduling.
-5. Semantic (vector) memory search.
+## Security advisor and remaining roadmap
+
+Supabase Security Advisor still reports **Leaked Password Protection Disabled**. Enable it in Supabase Auth password security: [Supabase password security guidance](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection).
+
+Still future work: shared/distributed rate limiting, encryption-key rotation, broad RLS/OAuth expiry and replay review, provider live tests, scheduled/offline workflows, semantic memory, briefings/notifications, voice/UI preferences, cost monitoring, SMTP, and real screenshots. The in-memory rate limiter is single-instance only. This status does not claim the entire 37-item roadmap is complete.

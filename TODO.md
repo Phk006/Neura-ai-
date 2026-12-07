@@ -8,19 +8,27 @@
 - LLM: built-in Manus endpoint (`MANUS_API_URL`/`MANUS_API_KEY`). Router model `gemini-3.5-flash-lite` (JSON schema, ~2s). Agent model `gpt-5.5` (streamed OpenAI-style tool_calls verified). Env overrides: `NEURA_ROUTER_MODEL`, `NEURA_AGENT_MODEL`.
 - Token encryption: AES-256-GCM, key `INTEGRATION_ENCRYPTION_KEY` or HKDF from `MANUS_JWT_SECRET`.
 - Git: canonical repo **https://github.com/Phk006/neura-ai** (private, connected via Webdev, verified). Mirror **https://github.com/Phk006/Neura-ai-** (public): local branch `mirror-main`, remote `mirror`; after each checkpoint run `scripts/mirror.sh` (merge main into mirror-main, push to mirror main). User's original README description in Neura-ai- (overwritten by merge) must be restored into project README during docs phase: "NEURA AI is an intelligent, autonomous personal AI assistant designed to transform how people interact with technology and manage their digital lives. Powered by advanced AI models, intelligent automation and third-party integrations, NEURA AI goes beyond traditional chatbots by understanding natural-language commands, planning tasks …" (full text: `git show mirror/main~1:README.md` → commit 553a707).
-- Auto-publish is OFF.
+- Auto-publish is ON (verified 2026-12-01).
 
-## Status
+## Status (updated 2026-12-01)
 | Area | Status |
 | --- | --- |
-| Phase 1 inspection + plan | DONE (plan.md) |
-| Supabase migration + RLS + storage bucket | WRITTEN (supabase/migrations/20261128000001_neura_init.sql) — apply via MCP |
-| Server foundations (logger, crypto, rate limit, content safety) | IMPLEMENTED, not tested |
-| Integration layer (http, providers/OAuth) | IMPLEMENTED, needs Supabase repo rewrite |
-| server/repos/* | Written for MySQL — REWRITE for Supabase |
-| Tool registry + engine + SSE | NOT STARTED |
-| Frontend | NOT STARTED |
-| Voice, files, docs, tests | NOT STARTED |
+| Supabase migration, RLS and private storage | Applied (12 tables); runtime uses per-user JWT |
+| Dashboard, authentication and browser voice | Implemented; voice remains browser-dependent |
+| Streaming AI, tools, approval engine, memory and task history | Implemented; prior live memory read/reject flow tested |
+| Provider integrations | Implemented; live Google/Notion/GitHub/Vercel verification blocked on user credentials |
+| File extraction and upload | Implemented; browser upload verification outstanding |
+| Documentation and motion system | Implemented; repository additions from mirror preserved |
+| TypeScript/CI and safe routing | Local source/test type checks, tests and build pass; separate TS7.0.2 check passes. GitHub Actions has not run on this working tree; inspected failure is on a Dependabot PR. |
+| Automated security/engine tests and restart recovery | 73 local tests pass; task-lease migration applied; rollback-only live PostgreSQL lease/RLS/step-RPC regression passed. |
+| Scheduled automations, semantic memory, daily briefing | Not implemented; later phases |
+| Primary GitHub repo access | `Phk006/neura-ai` returns 404; mirror remains accessible |
+
+## Current reliability outcomes
+- [~] Remove obsolete `baseUrl`; aliases resolve; `pnpm check`, `pnpm test`, `pnpm build` pass locally; TypeScript 7.0.2 compatibility passes. GitHub Actions stages still need a run on an accessible canonical main branch.
+- [x] Validate classification; routing failures expose no tools; read-only intent cannot run writes; sensitive actions retain approval; log failures. Verified by tests.
+- [x] Persist pre-execution checkpoints and worker leases; safely recover after restart; preserve completed steps and pending approvals; never automatically repeat an uncertain non-idempotent write. Migration applied; deterministic recovery tests and rollback-only database tests pass.
+- [~] Add meaningful automated router, approval, recovery and security tests; align README, status, env and migration docs with evidence. Local suite is 8 files/73 passing tests and docs updated; live-provider tests and GitHub CI/checkpoint remain blocked.
 
 ## Outcome items (acceptance)
 1. Secure access: Supabase Auth (email/password + magic link), protected routes/APIs, per-user RLS isolation.

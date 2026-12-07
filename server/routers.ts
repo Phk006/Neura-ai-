@@ -2,7 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { MEMORY_CATEGORIES, PROVIDERS, type IntegrationProvider } from "@shared/neura";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
-import { cancelTask } from "./ai/engine";
+import { cancelTask, getRecoveryInfo } from "./ai/engine";
 import { IntegrationError, NOT_CONFIGURED_MESSAGE } from "./integrations/http";
 import { completeOAuth, connectWithToken, oauthConfigured, PROVIDERS as SPECS, startOAuth } from "./integrations/providers";
 import * as repo from "./repos";
@@ -119,9 +119,10 @@ export const appRouter = router({
       .input(z.object({ limit: z.number().int().min(1).max(100).default(20), offset: z.number().int().min(0).default(0) }).optional())
       .query(({ ctx, input }) => repo.listTasks(ctx.auth, input ?? {})),
     get: protectedProcedure.input(z.object({ id: uuid })).query(async ({ ctx, input }) => {
-      const task = await repo.getTask(ctx.auth, input.id);
+      const task = await repo.getTask(ctx.auth, input.id, true);
       if (!task) throw new TRPCError({ code: "NOT_FOUND", message: "Task not found." });
-      return { task, steps: await repo.listSteps(ctx.auth, input.id) };
+      const { state: _privateState, worker_token: _workerToken, ...publicTask } = task;
+      return { task: publicTask, recovery: getRecoveryInfo(task), steps: await repo.listSteps(ctx.auth, input.id) };
     }),
     pendingApprovals: protectedProcedure.query(async ({ ctx }) => {
       const rows = await repo.listPendingApprovals(ctx.auth);

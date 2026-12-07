@@ -35,13 +35,37 @@ jobs:
           cache: pnpm
 
       - name: Install dependencies
+        id: install
         run: pnpm install --frozen-lockfile
+
+      - name: Record installed toolchain
+        run: |
+          node --version
+          pnpm --version
+          pnpm exec tsc --version
+          pnpm list typescript vite vitest --depth 0
 
       - name: Type-check
         run: pnpm check
 
+      - name: TypeScript 7 compatibility
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm --package=typescript@7.0.2 dlx tsc --noEmit --incremental false
+
+      # Run all diagnostic stages after a successful install, even if an earlier
+      # check fails. A failed step still makes the overall job fail.
       - name: Run tests
-        run: pnpm test
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm test --reporter=default --reporter=junit --outputFile.junit=test-results/junit.xml
 
       - name: Build production assets
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm build
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: neura-ai-test-results
+          path: test-results/junit.xml
+          if-no-files-found: ignore

@@ -29,6 +29,7 @@ type AssistantValue = {
   error: string | null;
   send: (text: string, opts?: SendOpts) => Promise<string>;
   resume: (taskId: string, decisions: { stepId: string; approve: boolean }[]) => Promise<string>;
+  recover: (taskId: string) => Promise<string>;
   cancel: () => Promise<void>;
   newChat: () => void;
 };
@@ -166,6 +167,11 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     [run, live, taskId]
   );
 
+  const recover = useCallback(
+    (id: string) => run("/api/agent/recover", { taskId: id }, null),
+    [run]
+  );
+
   const cancel = useCallback(async () => {
     const id = taskId;
     abortRef.current?.abort();
@@ -194,8 +200,8 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ conversationId, setConversationId, status, taskId, live, error, send, resume, cancel, newChat }),
-    [conversationId, status, taskId, live, error, send, resume, cancel, newChat]
+    () => ({ conversationId, setConversationId, status, taskId, live, error, send, resume, recover, cancel, newChat }),
+    [conversationId, status, taskId, live, error, send, resume, recover, cancel, newChat]
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

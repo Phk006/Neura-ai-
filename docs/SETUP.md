@@ -17,7 +17,7 @@ Copy `.env.example` to `.env`. Server-only values must never be prefixed with `V
 | --- | --- | --- |
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | server | Verify JWTs and create per-user RLS clients |
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` | browser | Supabase Auth in the SPA (public by design) |
-| `INTEGRATION_ENCRYPTION_KEY` | server | 32-byte key (base64 or hex) for AES-256-GCM encryption of integration tokens |
+| `INTEGRATION_ENCRYPTION_KEY` | server | 32-byte key as 64 hex characters for AES-256-GCM encryption of integration tokens |
 | `MANUS_API_URL`, `MANUS_API_KEY` | server | OpenAI-compatible chat-completions endpoint |
 | `NEURA_ROUTER_MODEL`, `NEURA_AGENT_MODEL` | server | Optional model overrides |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | server | Gmail and Calendar OAuth |
@@ -57,3 +57,13 @@ Create a token at <https://vercel.com/account/tokens> and paste it on **Connecte
 ## 7. Deployment
 
 `pnpm build` produces `dist/index.js` (the server) and `dist/public` (the SPA). Run it with `NODE_ENV=production node dist/index.js` behind HTTPS. OAuth callbacks require HTTPS except on localhost. The managed deployment publishes automatically from `main`.
+
+## 8. Reliability migration and rollback
+
+Apply `supabase/migrations/20261201000003_task_leases.sql` before deploying the recovery-enabled server. It only adds nullable task lease columns and an index; no existing task or step rows are deleted. Keep the TypeScript/pnpm versions pinned with `pnpm install --frozen-lockfile`.
+
+For a code rollback, select the previous verified website version in Manus Version history or deploy the prior Git commit using your host. Leave the additive lease columns in place: older code ignores them. Allow current tasks to finish or cancel them first; overlapping workers must not run against a database restored to an earlier state.
+
+For a schema rollback, first stop all recovery-enabled workers and deploy compatible older code. After taking and verifying a backup, apply the matching SQL under `supabase/rollback`. Removing lease columns while new workers run will break task execution. Do not treat an external write as undone merely because a task row or checkpoint was restored.
+
+Validate `/api/health`, unauthenticated 401 protection, authenticated queries and the check/test/build commands after deployment. Report live provider verification separately from offline tests.

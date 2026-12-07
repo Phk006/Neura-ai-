@@ -47,7 +47,7 @@ Explore how the NEURA AI workspace, agent runtime, tools, integrations and data 
 | --- | --- |
 | **AI Assistant** | Streaming conversations, structured plans and tool calling |
 | **Voice Control** | Browser-native speech recognition and text-to-speech |
-| **Automations** | A workspace for managing automation workflows |
+| **Automations** | Planned; scheduled execution is not implemented |
 | **Connected Apps** | Provider connections for supported third-party services |
 | **Memory** | User-managed memory and document uploads |
 | **Activity History** | Task details and an auditable activity trail |
@@ -60,11 +60,12 @@ Explore how the NEURA AI workspace, agent runtime, tools, integrations and data 
 | Supabase authentication and protected routes | Implemented |
 | Streaming AI chat with persisted conversations | Implemented and tested end to end |
 | Tool registry, permissions and verification | Implemented |
-| Approval flow for sensitive actions | Implemented; rejection path tested |
+| Approval flow for sensitive actions | Implemented; approve/reject execution covered by deterministic tests; live providers unverified |
 | User-controlled memory and document uploads | Implemented |
 | Browser-native voice experience | Implemented; browser support may vary |
 | Notion, GitHub and Vercel connections | Implemented; requires user credentials |
 | Gmail and Google Calendar OAuth | Implemented; requires Google OAuth credentials |
+| Safe task recovery | Versioned checkpoints and worker leases; see [reliability report](docs/RELIABILITY.md) |
 | Scheduled automations | Not implemented yet |
 
 > Integration status is only shown as connected after provider credentials have been verified.
@@ -74,7 +75,7 @@ Explore how the NEURA AI workspace, agent runtime, tools, integrations and data 
 - **Frontend:** React 19, Vite, TypeScript, Tailwind CSS 4, shadcn/ui
 - **Backend:** Express and tRPC
 - **Authentication & workspace data:** Supabase Auth and PostgreSQL with Row Level Security
-- **Platform user record:** Drizzle ORM with MySQL
+- **Legacy starter files:** Drizzle/MySQL helpers remain, but NEURA AI authentication and data use Supabase
 - **AI runtime:** Server-side OpenAI-compatible model endpoint provided by the Manus runtime
 
 The project currently runs as a React + Vite application with an Express + tRPC backend. It is not a Next.js application, and Manus currently provides hosting and runtime services.
@@ -107,6 +108,9 @@ Apply the SQL files in `supabase/migrations/` to your Supabase project in order.
 | Guide | Description |
 | --- | --- |
 | [Architecture](docs/ARCHITECTURE.md) | System design, request flow and data model |
+| [Reliability](docs/RELIABILITY.md) | CI diagnosis, routing safety and recovery policy |
+| [API](docs/API.md) | Authenticated tRPC, streams, recovery and files |
+| [Database](docs/DATABASE.md) | Tables, RLS, migration and backup boundaries |
 | [Repository guide](docs/REPOSITORY_GUIDE.md) | Codebase structure and development workflow |
 | [Setup & deployment](docs/SETUP.md) | Environment setup and integrations |
 | [Security](docs/SECURITY.md) | Security controls and reporting |

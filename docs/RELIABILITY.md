@@ -10,7 +10,7 @@ The inspected failing GitHub run is [46446021151](https://github.com/Phk006/Neur
 
 The existing dependency line remains TypeScript **5.9.3**, Vite **7.3.7** and Vitest **2.1.9**. No downgrade or broad multi-major upgrade was made. `baseUrl` was removed; aliases remain explicit and relative to `tsconfig.json`: `@/*` → `./client/src/*`, `@shared/*` → `./shared/*`.
 
-Current working-tree verification passes `pnpm check` (source and test fixture types), `pnpm test` (**8 files, 73 tests**), a separate TypeScript 7.0.2 compatibility check, and `pnpm build`. The build emits a non-fatal chunk-size advisory. These are local checks, not a current-branch GitHub Actions result. CI is configured for frozen-lockfile installation, toolchain evidence, source/test type checks, TS7 compatibility, tests, production build and a JUnit artifact; diagnostic stages continue after a prior check failure, while the job still fails overall.
+Local verification passes `pnpm check` (source and test fixture types), `pnpm test` (**8 files, 73 tests**), a separate TypeScript 7.0.2 compatibility check, and `pnpm build`. The build emits a non-fatal chunk-size advisory. GitHub Actions also passed all stages on mirror main commit `8a6817f`: [run 47764678323](https://github.com/Phk006/Neura-ai-/actions/runs/47764678323). CI uses frozen-lockfile installation, records tool versions, checks source/test types and TS7 compatibility, runs tests and production build, and uploads a JUnit artifact; diagnostic stages continue after a prior check failure while the job still fails overall.
 
 ## Routing and permissions
 
@@ -32,7 +32,7 @@ The automated 73-test suite includes deterministic mocked workflows for approval
 
 ## Delivery and remaining work
 
-The managed project still names `Phk006/neura-ai` as canonical, but that repository currently returns 404 / “Repository not found” to this session. Reliability commit `dceb6d6` was pushed by normal fast-forward to the user-requested accessible mirror `Phk006/Neura-ai-` (main). The inaccessible primary repository must be restored before the managed checkpoint can proceed; no canonical checkpoint or publication is claimed. Do not silently switch canonical identity to the mirror.
+The managed project still names `Phk006/neura-ai` as canonical, but that repository currently returns 404 / “Repository not found” to this session. Reliability commit `dceb6d6` and status commit `8a6817f` were pushed by normal fast-forward to the user-requested accessible mirror `Phk006/Neura-ai-` (main); mirror CI passed as noted above. The inaccessible primary repository must be restored before the managed checkpoint can proceed; no canonical checkpoint or publication is claimed. Do not silently switch canonical identity to the mirror.
 
 Supabase Security Advisor warns that **Leaked Password Protection is disabled**. Enable it via [Supabase Auth password-security settings](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection).
 

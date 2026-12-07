@@ -19,16 +19,16 @@
 | Provider integrations | Implemented; live Google/Notion/GitHub/Vercel verification blocked on user credentials |
 | File extraction and upload | Implemented; browser upload verification outstanding |
 | Documentation and motion system | Implemented; repository additions from mirror preserved |
-| TypeScript/CI and safe routing | Local source/test type checks, tests and build pass; separate TS7.0.2 check passes. GitHub Actions has not run on this working tree; inspected failure is on a Dependabot PR. |
+| TypeScript/CI and safe routing | Local checks and GitHub Actions on accessible mirror main pass; CI run `47764678323`. Primary canonical checkpoint remains blocked by 404. |
 | Automated security/engine tests and restart recovery | 73 local tests pass; task-lease migration applied; rollback-only live PostgreSQL lease/RLS/step-RPC regression passed. |
 | Scheduled automations, semantic memory, daily briefing | Not implemented; later phases |
 | Primary GitHub repo access | `Phk006/neura-ai` returns 404; mirror remains accessible |
 
 ## Current reliability outcomes
-- [~] Remove obsolete `baseUrl`; aliases resolve; `pnpm check`, `pnpm test`, `pnpm build` pass locally; TypeScript 7.0.2 compatibility passes. GitHub Actions stages still need a run on an accessible canonical main branch.
+- [~] Remove obsolete `baseUrl`; aliases resolve; `pnpm check`, `pnpm test`, `pnpm build` and TypeScript 7.0.2 compatibility pass. GitHub Actions passed on mirror main (`47764678323`); a canonical primary checkpoint remains blocked by repository access.
 - [x] Validate classification; routing failures expose no tools; read-only intent cannot run writes; sensitive actions retain approval; log failures. Verified by tests.
 - [x] Persist pre-execution checkpoints and worker leases; safely recover after restart; preserve completed steps and pending approvals; never automatically repeat an uncertain non-idempotent write. Migration applied; deterministic recovery tests and rollback-only database tests pass.
-- [~] Add meaningful automated router, approval, recovery and security tests; align README, status, env and migration docs with evidence. Local suite is 8 files/73 passing tests and docs updated; live-provider tests and GitHub CI/checkpoint remain blocked.
+- [~] Add meaningful automated router, approval, recovery and security tests; align README, status, env and migration docs with evidence. Local suite is 8 files/73 passing tests and mirror CI passes; live-provider tests and canonical checkpoint remain blocked.
 
 ## Outcome items (acceptance)
 1. Secure access: Supabase Auth (email/password + magic link), protected routes/APIs, per-user RLS isolation.
